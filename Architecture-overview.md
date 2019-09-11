@@ -17,13 +17,13 @@ At this point `PartialToken::advance` may either consume the character and retur
 
 If the character was consumed successfully, then parsing loop skips all the following operations for the current iteration and advances to the next iteration.
 
-Internally, `ConsumingToken` instances usually handle `consume` calls by passing them to a `TokenMatcher` instance that tests the character and returns `TokenTestResult` structure that can contain matched token, its length (which _may be bigger than the length of returned matched token_), and a `TestResult` value which can be one of:
+Internally, `ConsumingToken` instances usually handle `consume` calls by accumulating consumed characters in a buffer and then passing the buffer to pre-configured `TokenMatcher` instance that tests the character and returns `TokenTestResult` structure that can contain matched token, its length (which _may be bigger than the length of returned matched token_), and a `TestResult` value which can be one of:
 * `TestResult.MATCH` - indicates a full token match upon which `ConsumingToken` can consider itself populated, should stop consuming any more characters and return any characters that did not match the token.
 * `TestResult.MATCH_CONTINUE` - indicates a partial token match which usually causes `ConsumingToken` to continue consuming characters from parser. The token, however, may treat this result as `TestResult.MATCH`, especially when parser indicated that currently consumed character is the last character in parser input.
 * `TestResult.CONTINUE` - indicates a possible token match which usually causes `ConsumingToken` to continue consuming characters from parser. The token, however, may treat this result as `TestResult.FAIL`, especially when parser indicated that current character is the last one.
 * `TestResult.FAIL` - indicates that this token does not match consumed input and should be discarded. This usually causes `ConsumingToken` to trigger traceback operation by calling `PartialToken::pushback` on its parent.
 
-Note: refusal to consume characters at this stage indicates only that current token is done consuming characters and may mean both token failure and success.
+*Note: refusal to consume characters at this stage indicates only that current token is done consuming characters and may mean both token failure and success.*
 
 ## Token advancement
 After current token refuses to consume next character, `TokenGrammar` attempts to advance to the next available token by calling `PartialToken::advance` on the current token. This method must return the next token to test or null (if invoked on root token of the AST). In some cases current token may advance to a `FailedToken`, which can be used to return characters to parser buffer when it is not possible to do during character consumption. `TokenGrammar` will invoke `FailedToken::getToken` and expect it to return a `String` that will be returned to the buffer. After doing so, parser will try to repeat token advancement operation using returned `FailedToken` as its current token -- this ensures that `FailedToken` objects are never used outside of token advancement operations.
