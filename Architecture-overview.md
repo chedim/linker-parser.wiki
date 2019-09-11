@@ -9,12 +9,19 @@ Parsing performed in a loop by `TokenGrammar` class. The following operations ma
 The parser tries to keep _at least_ two unconsumed characters in its buffer. Exceptions to this rule occur either upon source exhaustion or when a failed token returns consumed characters to the buffer.
 
 ## Character consumption
-After ensuring that parser buffer contains at least 2 characters (may be less if parser approaches the end of input), parser calls `PartialToken::advance` method with two parameters: 
+After ensuring that parser buffer contains at least 2 characters (may be less if parser approaches the end of input), parser verifies that current `PartialToken` implements `ConsumingToken` interface. If it doesn't, then character consumption is skipped and parser proceeds to token advancement. Otherwise, parser invokes `ConsumingToken::consume` method with two parameters: 
 - the character to consume (character at position 0 of the buffer)
 - a boolean flag that indicates if this character is the last character of parser's input
+
 At this point `PartialToken::advance` may either consume the character and return empty `Optional<StringBuilder>`, or it may refuse to consume the character and return a non-empty `Optional<StringBuilder>` (contents of which will be pushed back to the buffer), which would also signal the main loop to proseed to token advancement.
 
 If the character was consumed successfully, then parsing loop skips all the following operations for the current iteration and advances to the next iteration.
+
+Internally, `ConsumingToken` instances usually handle `consume` calls by passing them to a `TokenMatcher` instance that tests the character and returns `TokenTestResult` structure that can contain matched token, its length (which _may be bigger than the length of returned matched token_), and a `TestResult` value which can be one of:
+* `TestResult.MATCH` - indicates a full token match upon which `ConsumingToken` can consider itself populated, should stop consuming any more characters and return any characters that did not match the token.
+* `TestResult.MATCH_CONTINUE` - indicates a partial token match which usually causes `ConsumingToken` to continue consuming characters from parser. The token, however, may treat this result as `TestResult.MATCH`, especially when parser indicated that currently consumed character is the last character in parser input.
+* `TestResult.CONTINUE` - indicates a possible token match which usually causes `ConsumingToken` to continue consuming characters from parser. The token, however, may treat this result as `TestResult.FAIL`, especially when parser indicated that current character is the last one.
+* `TestResult.FAIL` - indicates that this token does not match consumed input and should be discarded. This usually causes `ConsumingToken` to trigger traceback operation by calling `PartialToken::pushback` on its parent.
 
 Note: refusal to consume characters at this stage indicates only that current token is done consuming characters and may mean both token failure and success.
 
