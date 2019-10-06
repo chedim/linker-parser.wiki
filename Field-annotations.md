@@ -1,7 +1,9 @@
 # @OptionalToken
-This annotation should be used on fiels that represent tokens that may not be present in parser input. 
+This annotation should be used on fields that represent tokens that may not be present in parser input. 
 
-A `whenFollowedBy` annotation parameter may be used on conditionally optional fields. If provied, parser will test the following characters for exact match with `whenFollowedBy` value and fail parent token if the test fails. It is a better practice, however, to mark conditionally optional tokens with `@SkipIfFollowedBy` annotation
+A `whenFollowedBy` annotation parameter may be used on conditionally optional fields. If provied, parser will test the following characters for exact match with `whenFollowedBy` value and fail parent token if the test fails. It is a better practice, however, to mark conditionally optional tokens with `@SkipIfFollowedBy` annotation.
+
+`whenFieldIsNull` and `whenFieldNotNull` context-aware annotations were added in version `0.8`. These annotations allow to mark some fields as optional at the parsing stage by analyzing the status of previously populated (or skipped) fields. These annotations take field name as their value. 
 
 # @SkipIfFollowedBy
 Thi annotation should be used on fields that represent conditionally optional tokens.
@@ -29,3 +31,6 @@ It takes several parameters:
 
 # @CustomMatcher
 Should be used on fields that require a custom TokenMatcher. May not be fully supported in latest versions.
+
+# @ContextAware
+This annotation (added in version `0.8`) allows configuring field matcher to exactly match a value previously matched for another field inside a grammar rule represented by the same `CompoundToken`. The annotation takes one parameter `matchField` that accepts the name of previosly populated field to be matched.
