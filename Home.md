@@ -84,3 +84,9 @@ Obtained `TokenGrammar` instance then can be used to parse our configuration fil
 FileReader reader = new FileReader("somefile");
 ConfigurationFile config = grammar.parse("somefile", reader);
 ```
+
+## Handling trailing whitespace
+The `@IgnoreCharacters` annotation has one very important limitation, as it allows to only ignore leading characters located before subtokens of annotated token, which leads to situation in which trailing whitespace characters in parser input require special handling. For example, the grammar that we've created so far, will fail to parse any configuration files that end with empty lines or with lines made entirely from whitespace characters. In order to fix that, we need to pass the list of trailing characters to ignore to `TokenGrammar::ignoreTrailingCharacters`:
+```java
+grammar.ignoreTrailingCharacters(" \t\r\n");
+```
